@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Sederhana</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .dashboard {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .card h3 {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      font-size: 28px;
+      font-weight: bold;
+      color: #38bdf8;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .panel {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .panel h2 {
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .filter-box {
+      margin-bottom: 15px;
+    }
+
+    .filter-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      background: #334155;
+      color: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+    }
+
+    table th, table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+
+    table th {
+      color: #94a3b8;
+    }
+
+    table tr:hover {
+      background: #273449;
+    }
+
+    .status {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+    }
+
+    .success {
+      background: #14532d;
+      color: #86efac;
+    }
+
+    .warning {
+      background: #78350f;
+      color: #fcd34d;
+    }
+
+    .danger {
+      background: #7f1d1d;
+      color: #fca5a5;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="title">Dashboard Monitoring</div>
+
+    <div class="cards">
+      <div class="card">
+        <h3>Total User</h3>
+        <p id="totalUser">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Deposit</h3>
+        <p id="totalDeposit">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Withdraw</h3>
+        <p id="totalWithdraw">0</p>
+      </div>
+      <div class="card">
+        <h3>Total Transaksi</h3>
+        <p id="totalTransaksi">0</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Grafik Transaksi</h2>
+        <canvas id="myChart"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Ringkasan Status</h2>
+        <table>
+          <tr>
+            <th>Status</th>
+            <th>Jumlah</th>
+          </tr>
+          <tr>
+            <td>Berhasil</td>
+            <td id="berhasilCount">0</td>
+          </tr>
+          <tr>
+            <td>Pending</td>
+            <td id="pendingCount">0</td>
+          </tr>
+          <tr>
+            <td>Gagal</td>
+            <td id="gagalCount">0</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Data Transaksi</h2>
+      <div class="filter-box">
+        <input type="text" id="searchInput" placeholder="Cari user / status..." />
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <th>Jenis</th>
+            <th>Nominal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const dataTransaksi = [
+      { user: "aguse88", jenis: "Deposit", nominal: 500000, status: "Berhasil" },
+      { user: "dodi97", jenis: "Withdraw", nominal: 250000, status: "Pending" },
+      { user: "batsay89", jenis: "Deposit", nominal: 1000000, status: "Berhasil" },
+      { user: "huayan01", jenis: "Withdraw", nominal: 150000, status: "Gagal" },
+      { user: "juli2019", jenis: "Deposit", nominal: 300000, status: "Berhasil" },
+      { user: "jonlenon77", jenis: "Withdraw", nominal: 125000, status: "Pending" }
+    ];
+
+    function formatRupiah(angka) {
+      return "Rp " + angka.toLocaleString("id-ID");
+    }
+
+    function renderCards() {
+      const totalUser = new Set(dataTransaksi.map(item => item.user)).size;
+      const totalDeposit = dataTransaksi
+        .filter(item => item.jenis === "Deposit")
+        .reduce((sum, item) => sum + item.nominal, 0);
+
+      const totalWithdraw = dataTransaksi
+        .filter(item => item.jenis === "Withdraw")
+        .reduce((sum, item) => sum + item.nominal, 0);
+
+      document.getElementById("totalUser").textContent = totalUser;
+      document.getElementById("totalDeposit").textContent = formatRupiah(totalDeposit);
+      document.getElementById("totalWithdraw").textContent = formatRupiah(totalWithdraw);
+      document.getElementById("totalTransaksi").textContent = dataTransaksi.length;
+    }
+
+    function renderStatusSummary() {
+      const berhasil = dataTransaksi.filter(item => item.status === "Berhasil").length;
+      const pending = dataTransaksi.filter(item => item.status === "Pending").length;
+      const gagal = dataTransaksi.filter(item => item.status === "Gagal").length;
+
+      document.getElementById("berhasilCount").textContent = berhasil;
+      document.getElementById("pendingCount").textContent = pending;
+      document.getElementById("gagalCount").textContent = gagal;
+    }
+
+    function getStatusClass(status) {
+      if (status === "Berhasil") return "success";
+      if (status === "Pending") return "warning";
+      return "danger";
+    }
+
+    function renderTable(keyword = "") {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      const filtered = dataTransaksi.filter(item =>
+        item.user.toLowerCase().includes(keyword.toLowerCase()) ||
+        item.status.toLowerCase().includes(keyword.toLowerCase()) ||
+        item.jenis.toLowerCase().includes(keyword.toLowerCase())
+      );
+
+      filtered.forEach(item => {
+        const row = `
+          <tr>
+            <td>${item.user}</td>
+            <td>${item.jenis}</td>
+            <td>${formatRupiah(item.nominal)}</td>
+            <td><span class="status ${getStatusClass(item.status)}">${item.status}</span></td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function renderChart() {
+      const deposit = dataTransaksi
+        .filter(item => item.jenis === "Deposit")
+        .reduce((sum, item) => sum + item.nominal, 0);
+
+      const withdraw = dataTransaksi
+        .filter(item => item.jenis === "Withdraw")
+        .reduce((sum, item) => sum + item.nominal, 0);
+
+      new Chart(document.getElementById("myChart"), {
+        type: "bar",
+        data: {
+          labels: ["Deposit", "Withdraw"],
+          datasets: [{
+            label: "Total Nominal",
+            data: [deposit, withdraw],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              labels: {
+                color: "#fff"
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#fff" },
+              grid: { color: "#334155" }
+            },
+            y: {
+              ticks: { color: "#fff" },
+              grid: { color: "#334155" }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function() {
+      renderTable(this.value);
+    });
+
+    renderCards();
+    renderStatusSummary();
+    renderTable();
+    renderChart();
+  </script>
+</body>
+</html>
